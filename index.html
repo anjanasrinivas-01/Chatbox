@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Odisha Health Chatbot</title>
+  <style>
+    :root {
+      --primary: #2c7a7b;
+      --accent: #38b2ac;
+      --bg: #f4f9f9;
+      --user: #bee3f8;
+      --bot: #e6fffa;
+      --text-dark: #2d3748;
+      --text-light: #718096;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #c3e5e8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 420px;
+      height: 40vh;
+      background: white;
+      border-radius: 18px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: var(--primary);
+      color: white;
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header img {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      border: 2px solid white;
+    }
+
+    .header-text h2 { font-size: 16px; margin-bottom: 2px; }
+    .header-text p { font-size: 12px; opacity: 0.9; }
+
+    .lang-select {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: none;
+      background-color: white;
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    .chat-box {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .message {
+      max-width: 75%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      line-height: 1.4;
+      font-size: 14px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .user-message {
+      background: var(--user);
+      align-self: flex-end;
+      border-bottom-right-radius: 5px;
+    }
+
+    .bot-message {
+      background: var(--bot);
+      align-self: flex-start;
+      border-bottom-left-radius: 5px;
+    }
+
+    .suggestion-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 5px;
+    }
+
+    .chip {
+      background: white;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .chip:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .chat-input-container {
+      display: flex;
+      border-top: 1px solid #e2e8f0;
+      padding: 12px;
+      background: white;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      border-radius: 20px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .send-button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      margin-left: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .send-button:hover { background: var(--accent); }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      padding: 5px;
+      color: var(--text-light);
+      background: #fafafa;
+    }
+
+    .loading-dots {
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+    }
+
+    .loading-dots .dot {
+      width: 10px;
+      height: 10px;
+      background-color: var(--primary);
+      border-radius: 50%;
+      margin: 0 5px;
+      animation: bounce 0.6s infinite ease-in-out;
+    }
+
+    .loading-dots .dot:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="header-left">
+        <img src="https://img.icons8.com/fluency/96/stethoscope.png" alt="logo">
+        <div class="header-text">
+          <h2>Odisha Health Chatbot</h2>
+          <p>AI-powered health guidance</p>
+        </div>
+      </div>
+      <select id="language-selector" class="lang-select">
+        <option value="english">English</option>
+        <option value="odia">Odia</option>
+        <option value="hindi">Hindi</option>
+        <option value="telugu">Telugu</option>
+      </select>
+    </div>
+
+    <div class="chat-box" id="chat-box"></div>
+
+    <div class="loading-dots" id="loading-dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+
+    <div class="chat-input-container">
+      <input type="text" class="chat-input" id="user-input" placeholder="Type your question..." onkeypress="handleKeyPress(event)">
+      <button class="send-button" onclick="sendMessage()">➤</button>
+    </div>
+
+    <div class="footer">
+      AI Chatbot can make mistakes. Always consult a healthcare professional.
+    </div>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("user-input");
+    const languageSelector = document.getElementById("language-selector");
+    const loadingDots = document.getElementById("loading-dots");
+    const API_URL = "http://127.0.0.1:8000/chat";
+
+    function addMessage(text, sender) {
+      const msg = document.createElement("div");
+      msg.classList.add("message", sender === "user" ? "user-message" : "bot-message");
+      if (typeof text === 'string') {
+        msg.textContent = text;
+      } else {
+        msg.appendChild(text);
+      }
+      chatBox.appendChild(msg);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function createSuggestions(suggestions) {
+      const suggestionsContainer = document.createElement('div');
+      suggestionsContainer.classList.add('suggestion-chips');
+      suggestions.forEach(s => {
+        const chip = document.createElement("div");
+        chip.classList.add("chip");
+        chip.textContent = s;
+        chip.onclick = () => sendSuggestion(s);
+        suggestionsContainer.appendChild(chip);
+      });
+      return suggestionsContainer;
+    }
+
+    function sendSuggestion(s) {
+      userInput.value = s;
+      sendMessage();
+    }
+
+    function handleKeyPress(e) {
+      if (e.key === "Enter") sendMessage();
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      const language = languageSelector.value;
+
+      addMessage(text, "user");
+      userInput.value = "";
+
+      loadingDots.style.display = 'flex';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text, language: language })
+        });
+
+        if (!res.ok) throw new Error('Server error');
+
+        const data = await res.json();
+        addMessage(data.reply, "bot");
+        if (data.suggestions && data.suggestions.length > 0) {
+          const suggestionsElement = createSuggestions(data.suggestions);
+          addMessage(suggestionsElement, "bot");
+        }
+      } catch (err) {
+        console.error("Error:", err);
+        addMessage("Server not responding. Make sure the backend is running and reachable.", "bot");
+      } finally {
+        loadingDots.style.display = 'none';
+      }
+    }
+
+    async function getInitialGreeting() {
+      chatBox.innerHTML = '';
+      loadingDots.style.display = 'flex';
+      const language = languageSelector.value;
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: 'hello', language: language })
+        });
+        const data = await res.json();
+        addMessage(data.reply, "bot");
+        if (data.suggestions && data.suggestions.length > 0) {
+          const suggestionsElement = createSuggestions(data.suggestions);
+          addMessage(suggestionsElement, "bot");
+        }
+      } catch (err) {
+        console.error("Error fetching greeting:", err);
+        addMessage("Unable to load initial greeting.", "bot");
+      } finally {
+        loadingDots.style.display = 'none';
+      }
+    }
+
+    languageSelector.addEventListener('change', getInitialGreeting);
+    getInitialGreeting();
+  </script>
+</body>
+</html>
